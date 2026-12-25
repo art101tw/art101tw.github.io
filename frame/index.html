@@ -163,6 +163,9 @@ footer a{color:var(--gold)}
       <div class="box">
         <h2>選一幅名畫（6 幅公有領域）</h2>
         <div class="works" id="works"></div>
+        <button type="button" class="btn sm" id="btnOwn" style="margin-top:12px">改用自己的老照片</button>
+        <p class="tip" style="margin-top:8px">回到老照片的拍攝地點，對齊角度再拍一張，就是今昔對比。照片不會上傳。</p>
+        <input type="file" id="ownInput" accept="image/*" hidden>
       </div>
 
       <div class="box">
@@ -195,7 +198,7 @@ footer a{color:var(--gold)}
   </div>
 
   <section class="result-sec" id="resultSec" aria-live="polite">
-    <h2>你的名畫同框完成</h2>
+    <h2 id="resultTitle">你的名畫同框完成</h2>
     <img id="resultImg" class="result-img" alt="原畫與你的並排對照圖">
     <div class="result-acts">
       <button type="button" class="btn gold" id="btnSave">存下圖片 (PNG)</button>
@@ -254,8 +257,8 @@ function renderWorks(){
     </button>
   `).join("");
   ghost.src = current.src;
-  vpBadge.textContent = `${current.title}・${current.artist}`;
-  $("poseTip").innerHTML = `<b>${current.title}</b>（${current.artist}，${current.year}）：${current.tip}`;
+  vpBadge.textContent = current.own ? "你的老照片" : `${current.title}・${current.artist}`;
+  $("poseTip").innerHTML = current.own ? `<b>今昔對比</b>：${current.tip}` : `<b>${current.title}</b>（${current.artist}，${current.year}）：${current.tip}`;
 }
 
 worksEl.addEventListener("click", e => {
@@ -304,6 +307,27 @@ $("btnFlipCam").addEventListener("click", () => {
   facingMode = facingMode === "user" ? "environment" : "user";
   if(mode === "cam") startCam();
   else startCam();
+});
+
+$("btnOwn").addEventListener("click", () => $("ownInput").click());
+let ownUrl = null;
+$("ownInput").addEventListener("change", async e => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if(!f) return;
+  const url = URL.createObjectURL(f);
+  try{ await loadImg(url); }catch(err){
+    URL.revokeObjectURL(url);
+    showErr("這張照片讀不出來，請換一張 JPG 或 PNG。");
+    return;
+  }
+  if(ownUrl) URL.revokeObjectURL(ownUrl);
+  ownUrl = url;
+  current = { id:"own", own:true, title:"今昔對比", artist:"", year:"", src:url,
+    tip:"先找一個不會變的東西對齊，例如屋簷、路口或山的稜線，再慢慢前後移動到大小一樣。" };
+  showErr("");
+  renderWorks();
+  if(facingMode !== "environment"){ facingMode = "environment"; if(mode === "cam") startCam(); }
 });
 
 function pickPhoto(){ $("fileInput").click(); }
@@ -386,6 +410,34 @@ function drawCover(ctx, src, dx, dy, dw, dh, mirrorX=false){
   ctx.restore();
 }
 
+// 今昔對比：新照片只取疊圖蓋住的那一塊，兩張的位置和大小才會跟對齊時看到的一樣
+function drawOwn(art, src, mirrorUser, mirrorArt, pad, gap, footH){
+  const aw = art.naturalWidth, ah = art.naturalHeight;
+  const vw = vp.clientWidth, vh = vp.clientHeight, full = ghost.classList.contains("cover");
+  const k = Math.min(vw / aw, vh / ah);
+  const bw = full ? vw : aw * k, bh = full ? vh : ah * k;
+  const sw = src.videoWidth || src.naturalWidth, sh = src.videoHeight || src.naturalHeight;
+  const s = Math.max(vw / sw, vh / sh);
+  const crop = { x: sw / 2 - bw / 2 / s, y: sh / 2 - bh / 2 / s, w: bw / s, h: bh / s };
+  const ratio = bw / bh, side = layout === "h";
+  const cw = side ? 1000 : 1080, ch = Math.round(cw / ratio);
+  const W = pad * 2 + (side ? cw * 2 + gap : cw), H = pad + (side ? ch : ch * 2 + gap) + 12 + footH;
+  outCanvas.width = W; outCanvas.height = H;
+  const ctx = outCanvas.getContext("2d");
+  ctx.fillStyle = "#14120f";
+  ctx.fillRect(0, 0, W, H);
+  drawCover(ctx, art, pad, pad, cw, ch, mirrorArt);
+  const x = side ? pad + cw + gap : pad, y = side ? pad : pad + ch + gap;
+  ctx.save();
+  if(mirrorUser){ ctx.translate(x + cw, y); ctx.scale(-1, 1); }else{ ctx.translate(x, y); }
+  ctx.drawImage(src, crop.x, crop.y, crop.w, crop.h, 0, 0, cw, ch);
+  ctx.restore();
+  drawLabel(ctx, W, H, footH, pad);
+  resultImg.src = outCanvas.toDataURL("image/png");
+  resultSec.classList.add("show");
+  resultSec.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 function loadImg(src){
   return new Promise((res, rej) => {
     const im = new Image();
@@ -404,7 +456,9 @@ btnSnap.addEventListener("click", async () => {
     const mirrorUser = mode === "cam" && facingMode === "user";
     const mirrorArt = ghost.classList.contains("flip");
 
+    $("resultTitle").textContent = current.own ? "你的今昔對比完成" : "你的名畫同框完成";
     let W, H, pad = 28, gap = 16, footH = 96;
+    if(current.own){ drawOwn(art, userSrc, mirrorUser, mirrorArt, pad, gap, footH); return; }
     if(layout === "h"){
       W = 1440; H = 1020;
       const cellW = Math.floor((W - pad*2 - gap) / 2);
@@ -444,11 +498,11 @@ function drawLabel(ctx, W, H, footH, pad){
   ctx.font = "900 30px 'Noto Serif TC', serif";
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
-  ctx.fillText(`《${current.title}》`, pad, yBase + 34);
+  ctx.fillText(current.own ? "今昔對比" : `《${current.title}》`, pad, yBase + 34);
 
   ctx.fillStyle = "#a59b8a";
   ctx.font = "400 20px 'Noto Sans TC', sans-serif";
-  ctx.fillText(`${current.artist}・${current.year}｜公有領域 Public Domain`, pad, yBase + 68);
+  if(!current.own) ctx.fillText(`${current.artist}・${current.year}｜公有領域 Public Domain`, pad, yBase + 68);
 
   ctx.fillStyle = "#d8b46a";
   ctx.font = "700 22px 'Noto Sans TC', sans-serif";
@@ -459,7 +513,7 @@ function drawLabel(ctx, W, H, footH, pad){
 $("btnSave").addEventListener("click", () => {
   if(!resultImg.src) return;
   const a = document.createElement("a");
-  a.download = `art101_frame_${current.id}_${current.title}.png`;
+  a.download = current.own ? "then_and_now.png" : `art101_frame_${current.id}_${current.title}.png`;
   a.href = resultImg.src;
   a.click();
 });
