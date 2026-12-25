@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>名畫同框｜藝術101</title>
+<meta name="description" content="把公有領域名畫的構圖淡淡疊在手機鏡頭上，對齊角度拍下「原畫＋你」的並排圖。">
+<meta property="og:title" content="名畫同框｜藝術101">
+<meta property="og:description" content="選一幅名畫，照著構圖擺姿勢或對街景，一鍵產生並排比較圖。">
+<meta property="og:image" content="https://art101tw.github.io/img/03.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#14120f;--ink:#efe8db;--mute:#a59b8a;--gold:#d8b46a;
+  --card:#1d1a16;--line:#2e2a24;--hi:#fff8ea;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.6 'Noto Sans TC',system-ui,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit}
+header{position:sticky;top:0;z-index:20;background:rgba(20,18,15,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.hwrap{max-width:1080px;margin:0 auto;padding:0 16px;height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{color:var(--gold);font-weight:700;letter-spacing:.16em;font-size:15px;white-space:nowrap}
+nav{display:flex;gap:14px;font-size:13px;color:var(--mute);white-space:nowrap}
+nav a:hover,nav a.on{color:var(--gold)}
+
+main{max-width:1080px;margin:0 auto;padding:16px 14px 48px}
+.intro{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:2px 0 12px}
+.intro h1{margin:0;font:900 clamp(22px,5vw,30px)/1.25 'Noto Serif TC',serif;color:var(--hi)}
+.intro p{margin:0;font-size:13px;color:var(--mute)}
+
+.studio{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:860px){
+  .studio{grid-template-columns:minmax(0,1.25fr) minmax(300px,0.75fr);align-items:start}
+}
+
+/* Stage */
+.stage-card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.viewport{position:relative;width:100%;aspect-ratio:4/5;background:#0a0907;overflow:hidden;touch-action:none;user-select:none}
+.viewport video,.viewport #photoLayer{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.viewport #photoLayer{display:none}
+.viewport video.mirror{transform:scaleX(-1)}
+.viewport #ghost{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;opacity:.38;transition:opacity .12s ease}
+.viewport #ghost.cover{object-fit:cover}
+.viewport #ghost.flip{transform:scaleX(-1)}
+.viewport #ghost.hide{opacity:0 !important}
+
+/* Rule of thirds grid */
+.grid-ov{position:absolute;inset:0;pointer-events:none;display:none}
+.grid-ov.on{display:block}
+.grid-ov::before,.grid-ov::after{content:"";position:absolute;background:rgba(216,180,106,.45)}
+.grid-ov::before{left:33.33%;top:0;bottom:0;width:1px;box-shadow:calc(33.33vw * 0) 0 0 transparent}
+.grid-ov .v2{position:absolute;left:66.66%;top:0;bottom:0;width:1px;background:rgba(216,180,106,.45)}
+.grid-ov .h1{position:absolute;top:33.33%;left:0;right:0;height:1px;background:rgba(216,180,106,.45)}
+.grid-ov .h2{position:absolute;top:66.66%;left:0;right:0;height:1px;background:rgba(216,180,106,.45)}
+
+.vp-badge{position:absolute;top:10px;left:10px;background:rgba(14,12,10,.72);border:1px solid rgba(216,180,106,.35);color:var(--hi);padding:4px 10px;border-radius:999px;font-size:12px;backdrop-filter:blur(6px);max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vp-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(circle at center,rgba(29,26,22,.45),rgba(10,9,7,.9));z-index:2}
+.vp-empty p{margin:0 0 14px;color:var(--ink);font-size:14px;max-width:260px}
+.vp-empty.hidden{display:none}
+.vp-hint{position:absolute;bottom:10px;right:10px;background:rgba(14,12,10,.65);color:var(--mute);padding:3px 9px;border-radius:999px;font-size:11px;pointer-events:none}
+
+/* Primary action row under stage */
+.actbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 15px;border-radius:999px;font-weight:700;font-size:14px;border:1px solid var(--line);background:#25211c;color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--gold);color:var(--hi)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#1a150c}
+.btn.gold:hover{filter:brightness(1.06)}
+.btn.sm{padding:7px 12px;font-size:13px}
+.btn.on{border-color:var(--gold);color:var(--gold);background:rgba(216,180,106,.12)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.shutter-wrap{display:flex;align-items:center;gap:10px;margin:0 auto}
+.shutter{width:62px;height:62px;border-radius:50%;background:var(--gold);border:4px solid #fff8ea;box-shadow:0 0 0 2px var(--gold);cursor:pointer;position:relative;flex-shrink:0}
+.shutter:active{transform:scale(.94)}
+.shutter:disabled{opacity:.4;cursor:not-allowed}
+.shutter::after{content:"拍";color:#1a150c;font:900 18px/1 'Noto Serif TC',serif}
+
+/* Side Panel */
+.panel{display:flex;flex-direction:column;gap:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.box h2{margin:0 0 10px;font:700 14px/1.3 'Noto Sans TC',sans-serif;color:var(--gold);letter-spacing:.08em}
+
+.works{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.witem{background:#14120f;border:1px solid var(--line);border-radius:7px;overflow:hidden;padding:0;cursor:pointer;text-align:left;color:var(--ink);display:flex;flex-direction:column}
+.witem.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.witem img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;background:#0a0907}
+.witem span{padding:5px 6px;font-size:11px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.ctrl-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.ctrl-row:last-child{margin-bottom:0}
+.ctrl-row label{font-size:13px;color:var(--mute);white-space:nowrap}
+.ctrl-row input[type=range]{flex:1;accent-color:var(--gold);min-width:0}
+.ctrl-val{font-size:12px;color:var(--hi);width:36px;text-align:right;font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+
+.tip{font-size:13px;color:var(--mute);margin:0;line-height:1.65}
+.tip b{color:var(--ink)}
+.err{display:none;margin-top:8px;padding:8px 10px;border-radius:6px;background:rgba(190,65,45,.18);border:1px solid rgba(190,65,45,.55);color:#ffd5cc;font-size:13px}
+.err.show{display:block}
+
+/* Result modal / section */
+.result-sec{margin-top:18px;background:var(--card);border:1px solid var(--gold);border-radius:10px;padding:16px;display:none}
+.result-sec.show{display:block}
+.result-sec h2{margin:0 0 12px;font:900 20px/1.3 'Noto Serif TC',serif;color:var(--hi)}
+.result-img{width:100%;max-width:560px;display:block;margin:0 auto 14px;border-radius:6px;border:1px solid var(--line);background:#0a0907}
+.result-acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+footer{border-top:1px solid var(--line);padding:20px 14px 36px;color:var(--mute);font-size:12px;text-align:center}
+footer a{color:var(--gold)}
+
+/* Landscape compact tweak */
+@media(orientation:landscape) and (max-height:520px){
+  .viewport{aspect-ratio:16/10;max-height:68vh}
+}
+</style>
+</head>
+<body>
+<header><div class="hwrap">
+  <a class="logo" href="../">藝術101</a>
+  <nav>
+    <a href="../#stories">名畫故事</a>
+    <a href="../guide/">看展指南</a>
+    <a href="./" class="on">名畫同框</a>
+  </nav>
+</div></header>
+
+<main>
+  <div class="intro">
+    <h1>名畫同框</h1>
+    <p>把名畫構圖疊在鏡頭上，一鍵拍出「原畫＋你」並排圖</p>
+  </div>
+
+  <div class="studio">
+    <section class="stage-card">
+      <div class="viewport" id="viewport">
+        <video id="vid" autoplay playsinline muted></video>
+        <img id="photoLayer" alt="你選的照片">
+        <img id="ghost" src="../img/03.jpg" alt="名畫疊圖">
+        <div class="grid-ov on" id="gridOv"><div class="v2"></div><div class="h1"></div><div class="h2"></div></div>
+        <div class="vp-badge" id="vpBadge">戴珍珠耳環的少女・維梅爾</div>
+        <div class="vp-empty" id="vpEmpty">
+          <p>用手機 Chrome 或 Safari 按「開鏡頭」即時對齊，也可以直接選相簿照片套用。</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+            <button type="button" class="btn gold" id="btnCamStart">開鏡頭</button>
+            <button type="button" class="btn" id="btnPickEmpty">選照片</button>
+          </div>
+        </div>
+        <div class="vp-hint">按住畫面暫時隱藏疊圖</div>
+      </div>
+
+      <div class="actbar">
+        <button type="button" class="btn sm" id="btnPick">選照片</button>
+        <div class="shutter-wrap">
+          <button type="button" class="shutter" id="btnSnap" title="拍下並排圖" aria-label="拍下並排圖" disabled></button>
+        </div>
+        <button type="button" class="btn sm" id="btnFlipCam">換鏡頭</button>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" hidden>
+    </section>
+
+    <aside class="panel">
+      <div class="box">
+        <h2>選一幅名畫（6 幅公有領域）</h2>
+        <div class="works" id="works"></div>
+      </div>
+
+      <div class="box">
+        <h2>疊圖與排版</h2>
+        <div class="ctrl-row">
+          <label for="opacityRange">疊圖透明度</label>
+          <input type="range" id="opacityRange" min="0" max="90" value="38">
+          <span class="ctrl-val" id="opacityVal">38%</span>
+        </div>
+        <div class="chips" style="margin-bottom:10px">
+          <button type="button" class="btn sm on" id="btnGrid">三分線</button>
+          <button type="button" class="btn sm" id="btnCover">鋪滿裁切</button>
+          <button type="button" class="btn sm" id="btnMirrorOv">翻轉疊圖</button>
+        </div>
+        <div class="ctrl-row" style="margin-bottom:0">
+          <label>輸出排版</label>
+          <div class="chips">
+            <button type="button" class="btn sm on" data-layout="h">左右並排</button>
+            <button type="button" class="btn sm" data-layout="v">上下並排</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="box">
+        <h2>構圖提示</h2>
+        <p class="tip" id="poseTip"></p>
+        <div class="err" id="errBox"></div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="result-sec" id="resultSec" aria-live="polite">
+    <h2>你的名畫同框完成</h2>
+    <img id="resultImg" class="result-img" alt="原畫與你的並排對照圖">
+    <div class="result-acts">
+      <button type="button" class="btn gold" id="btnSave">存下圖片 (PNG)</button>
+      <button type="button" class="btn" id="btnRetry">再拍一張</button>
+    </div>
+  </section>
+</main>
+
+<canvas id="outCanvas" hidden></canvas>
+
+<footer>
+  <div>© 藝術101（<a href="https://www.instagram.com/art101.tw/" target="_blank" rel="noopener">@art101.tw</a>）｜畫作皆為公有領域（Public Domain），照片只在你的手機本機處理、不會上傳伺服器。</div>
+</footer>
+
+<script>
+const PAINTINGS = [
+  { id:"03", title:"戴珍珠耳環的少女", artist:"維梅爾", year:"約 1665", src:"../img/03.jpg",
+    tip:"側身朝左，肩線壓低、回頭看鏡頭，讓光源從畫面左上斜打過來。" },
+  { id:"01", title:"維納斯的誕生", artist:"波提切利", year:"約 1484–1486", src:"../img/01.jpg",
+    tip:"主角站在畫面正中略低處，左右各留出空間或朋友入鏡呼應風神與春神。" },
+  { id:"10", title:"吻", artist:"克林姆", year:"1907–1908", src:"../img/10.jpg",
+    tip:"兩個人緊靠在畫面中央偏右，頭微微傾向對方，背景越單純越好看。" },
+  { id:"14", title:"星夜", artist:"梵谷", year:"1889", src:"../img/14.jpg",
+    tip:"左下放一棟深色建築或樹影當絲柏，把三分之二畫面留給夜晚天空。" },
+  { id:"05", title:"神奈川沖浪裏", artist:"葛飾北齋", year:"約 1830–1832", src:"../img/05.jpg",
+    tip:"把主要景物或曲線放在畫面左半邊，遠處中央留一個安靜的主角。" },
+  { id:"16", title:"拾穗", artist:"米勒", year:"1857", src:"../img/16.jpg",
+    tip:"地平線壓在上三分之一處，畫面下半部拍彎腰拾物或低姿態的日常身影。" }
+];
+
+const $ = id => document.getElementById(id);
+const vid = $("vid"), photoLayer = $("photoLayer"), ghost = $("ghost");
+const vp = $("viewport"), vpEmpty = $("vpEmpty"), vpBadge = $("vpBadge");
+const btnSnap = $("btnSnap"), errBox = $("errBox");
+const worksEl = $("works"), opacityRange = $("opacityRange"), opacityVal = $("opacityVal");
+const resultSec = $("resultSec"), resultImg = $("resultImg"), outCanvas = $("outCanvas");
+
+let current = PAINTINGS[0];
+let stream = null;
+let facingMode = "user";
+let mode = "none"; // "cam" | "photo" | "none"
+let layout = "h"; // "h" | "v"
+let loadedPhoto = null;
+let lastBlobUrl = null;
+
+function showErr(msg){
+  errBox.textContent = msg;
+  errBox.classList.toggle("show", Boolean(msg));
+}
+
+function renderWorks(){
+  worksEl.innerHTML = PAINTINGS.map(p => `
+    <button type="button" class="witem ${p.id === current.id ? "on" : ""}" data-id="${p.id}">
+      <img src="${p.src}" alt="${p.title}" loading="lazy">
+      <span>${p.title}</span>
+    </button>
+  `).join("");
+  ghost.src = current.src;
+  vpBadge.textContent = `${current.title}・${current.artist}`;
+  $("poseTip").innerHTML = `<b>${current.title}</b>（${current.artist}，${current.year}）：${current.tip}`;
+}
+
+worksEl.addEventListener("click", e => {
+  const b = e.target.closest(".witem");
+  if(!b) return;
+  const found = PAINTINGS.find(p => p.id === b.dataset.id);
+  if(found){
+    current = found;
+    renderWorks();
+  }
+});
+
+async function startCam(){
+  showErr("");
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    showErr("這個瀏覽器不支援直接開鏡頭，請改用手機 Chrome／Safari，或按「選照片」。");
+    return;
+  }
+  stopCam();
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 1600 } },
+      audio: false
+    });
+    vid.srcObject = stream;
+    vid.classList.toggle("mirror", facingMode === "user");
+    vid.style.display = "block";
+    photoLayer.style.display = "none";
+    mode = "cam";
+    vpEmpty.classList.add("hidden");
+    btnSnap.disabled = false;
+  }catch(err){
+    showErr("無法開啟鏡頭（可能被拒絕或正在被其他 App 使用）。你可以先按「選照片」測試。");
+  }
+}
+
+function stopCam(){
+  if(stream){
+    stream.getTracks().forEach(t => t.stop());
+    stream = null;
+  }
+}
+
+$("btnCamStart").addEventListener("click", startCam);
+$("btnFlipCam").addEventListener("click", () => {
+  facingMode = facingMode === "user" ? "environment" : "user";
+  if(mode === "cam") startCam();
+  else startCam();
+});
+
+function pickPhoto(){ $("fileInput").click(); }
+$("btnPick").addEventListener("click", pickPhoto);
+$("btnPickEmpty").addEventListener("click", pickPhoto);
+
+$("fileInput").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  showErr("");
+  const url = URL.createObjectURL(f);
+  const im = new Image();
+  im.onload = () => {
+    stopCam();
+    loadedPhoto = im;
+    photoLayer.src = url;
+    photoLayer.style.display = "block";
+    vid.style.display = "none";
+    mode = "photo";
+    vpEmpty.classList.add("hidden");
+    btnSnap.disabled = false;
+  };
+  im.onerror = () => showErr("照片讀取失敗，請換一張 JPG 或 PNG 試試。");
+  im.src = url;
+});
+
+opacityRange.addEventListener("input", () => {
+  const v = opacityRange.value;
+  ghost.style.opacity = (v / 100).toFixed(2);
+  opacityVal.textContent = `${v}%`;
+});
+
+$("btnGrid").addEventListener("click", e => {
+  e.currentTarget.classList.toggle("on");
+  $("gridOv").classList.toggle("on");
+});
+$("btnCover").addEventListener("click", e => {
+  e.currentTarget.classList.toggle("on");
+  ghost.classList.toggle("cover");
+});
+$("btnMirrorOv").addEventListener("click", e => {
+  e.currentTarget.classList.toggle("on");
+  ghost.classList.toggle("flip");
+});
+
+document.querySelectorAll("[data-layout]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-layout]").forEach(x => x.classList.remove("on"));
+    btn.classList.add("on");
+    layout = btn.dataset.layout;
+  });
+});
+
+// Press-and-hold viewport to temporarily hide overlay
+["pointerdown","touchstart"].forEach(ev => vp.addEventListener(ev, () => ghost.classList.add("hide"), {passive:true}));
+["pointerup","pointercancel","pointerleave","touchend"].forEach(ev => vp.addEventListener(ev, () => ghost.classList.remove("hide"), {passive:true}));
+
+function drawCover(ctx, src, dx, dy, dw, dh, mirrorX=false){
+  const sw = src.videoWidth || src.naturalWidth || src.width;
+  const sh = src.videoHeight || src.naturalHeight || src.height;
+  if(!sw || !sh) return;
+  const sRatio = sw / sh;
+  const dRatio = dw / dh;
+  let sx = 0, sy = 0, cw = sw, ch = sh;
+  if(sRatio > dRatio){
+    cw = sh * dRatio;
+    sx = (sw - cw) / 2;
+  }else{
+    ch = sw / dRatio;
+    sy = (sh - ch) / 2;
+  }
+  ctx.save();
+  if(mirrorX){
+    ctx.translate(dx + dw, dy);
+    ctx.scale(-1, 1);
+    ctx.drawImage(src, sx, sy, cw, ch, 0, 0, dw, dh);
+  }else{
+    ctx.drawImage(src, sx, sy, cw, ch, dx, dy, dw, dh);
+  }
+  ctx.restore();
+}
+
+function loadImg(src){
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = rej;
+    im.src = src;
+  });
+}
+
+btnSnap.addEventListener("click", async () => {
+  if(mode === "none") return;
+  showErr("");
+  try{
+    const art = await loadImg(current.src);
+    const userSrc = mode === "cam" ? vid : loadedPhoto;
+    const mirrorUser = mode === "cam" && facingMode === "user";
+    const mirrorArt = ghost.classList.contains("flip");
+
+    let W, H, pad = 28, gap = 16, footH = 96;
+    if(layout === "h"){
+      W = 1440; H = 1020;
+      const cellW = Math.floor((W - pad*2 - gap) / 2);
+      const cellH = H - pad - footH - 12;
+      outCanvas.width = W; outCanvas.height = H;
+      const ctx = outCanvas.getContext("2d");
+      ctx.fillStyle = "#14120f";
+      ctx.fillRect(0, 0, W, H);
+      drawCover(ctx, art, pad, pad, cellW, cellH, mirrorArt);
+      drawCover(ctx, userSrc, pad + cellW + gap, pad, cellW, cellH, mirrorUser);
+      drawLabel(ctx, W, H, footH, pad);
+    }else{
+      W = 1080; H = 1350;
+      const cellW = W - pad*2;
+      const cellH = Math.floor((H - pad - footH - gap - 12) / 2);
+      outCanvas.width = W; outCanvas.height = H;
+      const ctx = outCanvas.getContext("2d");
+      ctx.fillStyle = "#14120f";
+      ctx.fillRect(0, 0, W, H);
+      drawCover(ctx, art, pad, pad, cellW, cellH, mirrorArt);
+      drawCover(ctx, userSrc, pad, pad + cellH + gap, cellW, cellH, mirrorUser);
+      drawLabel(ctx, W, H, footH, pad);
+    }
+
+    const dataUrl = outCanvas.toDataURL("image/png");
+    resultImg.src = dataUrl;
+    resultSec.classList.add("show");
+    resultSec.scrollIntoView({ behavior: "smooth", block: "start" });
+  }catch(err){
+    showErr("產生並排圖失敗，請再試一次。");
+  }
+});
+
+function drawLabel(ctx, W, H, footH, pad){
+  const yBase = H - footH;
+  ctx.fillStyle = "#efe8db";
+  ctx.font = "900 30px 'Noto Serif TC', serif";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.fillText(`《${current.title}》`, pad, yBase + 34);
+
+  ctx.fillStyle = "#a59b8a";
+  ctx.font = "400 20px 'Noto Sans TC', sans-serif";
+  ctx.fillText(`${current.artist}・${current.year}｜公有領域 Public Domain`, pad, yBase + 68);
+
+  ctx.fillStyle = "#d8b46a";
+  ctx.font = "700 22px 'Noto Sans TC', sans-serif";
+  ctx.textAlign = "right";
+  ctx.fillText("藝術101  @art101.tw", W - pad, yBase + 48);
+}
+
+$("btnSave").addEventListener("click", () => {
+  if(!resultImg.src) return;
+  const a = document.createElement("a");
+  a.download = `art101_frame_${current.id}_${current.title}.png`;
+  a.href = resultImg.src;
+  a.click();
+});
+
+$("btnRetry").addEventListener("click", () => {
+  resultSec.classList.remove("show");
+  vp.scrollIntoView({ behavior: "smooth", block: "center" });
+});
+
+renderWorks();
+</script>
+</body>
+</html>
