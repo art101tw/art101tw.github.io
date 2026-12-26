@@ -30,4 +30,4 @@
 
 - 網站：https://art101tw.github.io/
 - Instagram：[@art101.tw](https://www.instagram.com/art101.tw/)
-- 電子報：https://jimlin3.substack.com
+- 電子報：https://art101tw.substack.com
